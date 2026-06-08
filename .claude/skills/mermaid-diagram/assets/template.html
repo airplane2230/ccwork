@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>__TITLE__</title>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
+        margin: 0; padding: 2.5rem clamp(1rem, 4vw, 4rem);
+        background: #f7f7f8; color: #1a1a1a; line-height: 1.6;
+      }
+      h1 { font-size: 1.8rem; margin: 0 0 0.4rem; }
+      h2 { font-size: 1.25rem; margin: 2.5rem 0 0.25rem; }
+      p.desc { color: #666; margin: 0 0 1rem; font-size: 0.9rem; }
+      .legend { font-size: 0.8rem; color: #555; margin: 0 0 1rem; }
+      .legend code { background: #ececef; border-radius: 4px; padding: 1px 5px; }
+      .card {
+        background: #fff; border: 1px solid #e5e5e7; border-radius: 16px;
+        padding: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        overflow-x: auto; margin-bottom: 1rem;
+      }
+      .mermaid { display: flex; justify-content: center; }
+      footer { color: #999; font-size: 0.75rem; margin-top: 3rem; }
+    </style>
+  </head>
+  <body>
+    <h1>__TITLE__</h1>
+    <p class="desc">__SUBTITLE__</p>
+
+    <h2>1. 컴포넌트 의존성</h2>
+    <p class="legend">
+      <code>──▶</code> import &nbsp;·&nbsp;
+      <code>--▶ renders</code> JSX 렌더/슬롯 주입 &nbsp;·&nbsp;
+      <code>--▶ uses</code> 훅 소비
+    </p>
+    <div class="card">
+      <pre class="mermaid">
+__COMPONENT_DIAGRAM__
+      </pre>
+    </div>
+
+    <h2>2. 상태 흐름</h2>
+    <p class="legend">__STATE_LEGEND__</p>
+    <div class="card">
+      <pre class="mermaid">
+__STATE_DIAGRAM__
+      </pre>
+    </div>
+
+    <footer>생성: __DATE__ · 구조가 바뀌면 <code>mermaid-diagram</code> 스킬을 다시 실행해 갱신</footer>
+
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>

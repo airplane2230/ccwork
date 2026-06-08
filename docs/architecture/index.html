@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>📐 Notes 앱 아키텍처</title>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
+        margin: 0; padding: 2.5rem clamp(1rem, 4vw, 4rem);
+        background: #f7f7f8; color: #1a1a1a; line-height: 1.6;
+      }
+      h1 { font-size: 1.8rem; margin: 0 0 0.4rem; }
+      h2 { font-size: 1.25rem; margin: 2.5rem 0 0.25rem; }
+      p.desc { color: #666; margin: 0 0 1rem; font-size: 0.9rem; }
+      .legend { font-size: 0.8rem; color: #555; margin: 0 0 1rem; }
+      .legend code { background: #ececef; border-radius: 4px; padding: 1px 5px; }
+      .card {
+        background: #fff; border: 1px solid #e5e5e7; border-radius: 16px;
+        padding: 1.5rem; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        overflow-x: auto; margin-bottom: 1rem;
+      }
+      .mermaid { display: flex; justify-content: center; }
+      footer { color: #999; font-size: 0.75rem; margin-top: 3rem; }
+    </style>
+  </head>
+  <body>
+    <h1>📐 Notes 앱 아키텍처</h1>
+    <p class="desc">React 19 + TypeScript + Vite · src/ 정적 분석 기반 · Mermaid 자동 생성</p>
+
+    <h2>1. 컴포넌트 의존성</h2>
+    <p class="legend">
+      <code>──▶</code> import &nbsp;·&nbsp;
+      <code>--▶ renders</code> JSX 렌더/슬롯 주입 &nbsp;·&nbsp;
+      <code>--▶ uses</code> 훅 소비
+    </p>
+    <div class="card">
+      <pre class="mermaid">
+graph TD
+    main["main.tsx<br/><small>진입점</small>"] --> App["App.tsx<br/><small>조립 + 전이 상태</small>"]
+
+    subgraph UI["components · UI 계층"]
+      Layout["Layout<br/><small>헤더/사이드바/메인 슬롯</small>"]
+      NoteList["NoteList"]
+      NoteItem["NoteItem"]
+      NoteEditor["NoteEditor<br/><small>폼 상태</small>"]
+    end
+
+    subgraph STATE["context · 상태 계층"]
+      Provider["NotesProvider"]
+      useNotes(["useNotes()"])
+    end
+
+    subgraph DATA["api · 데이터 계층"]
+      apiNotes["api/notes.ts<br/><small>fetch 래퍼</small>"]
+    end
+
+    Types["types/note.ts<br/><small>Note 스키마</small>"]
+    Server[("JSON Server<br/>:3001")]
+
+    App --> Provider
+    App -. renders .-> Layout
+    App -. renders .-> NoteList
+    App -. renders .-> NoteEditor
+    Layout -. slot .-> NoteList
+    Layout -. slot .-> NoteEditor
+
+    NoteList -. uses .-> useNotes
+    NoteList -. renders .-> NoteItem
+    NoteEditor -. uses .-> useNotes
+    useNotes --- Provider
+
+    Provider --> apiNotes
+    apiNotes -->|fetch| Server
+
+    Provider --> Types
+    apiNotes --> Types
+    NoteItem --> Types
+
+    classDef ui fill:#eef6ff,stroke:#5b8def,color:#1a1a1a;
+    classDef state fill:#fff4e6,stroke:#f0a13a,color:#1a1a1a;
+    classDef data fill:#e9f9ef,stroke:#3ab97a,color:#1a1a1a;
+    classDef ext fill:#f0f0f2,stroke:#999,color:#444;
+    class Layout,NoteList,NoteItem,NoteEditor ui;
+    class Provider,useNotes state;
+    class apiNotes data;
+    class Server,Types ext;
+      </pre>
+    </div>
+
+    <h2>2. 상태 흐름</h2>
+    <p class="legend">서버 상태(주황) / 화면 전이 상태(파랑) / 폼 상태(초록)의 생성·소비·뮤테이션 경로</p>
+    <div class="card">
+      <pre class="mermaid">
+graph LR
+    subgraph SERVER["서버 상태 · Context"]
+      direction TB
+      ctxState["notes · loading · error"]
+      mut["createNote<br/>updateNote<br/>deleteNote"]
+    end
+
+    subgraph TRANS["화면 전이 상태 · App.useState"]
+      direction TB
+      transState["selectedNoteId<br/>isCreating"]
+    end
+
+    subgraph FORM["폼 상태 · NoteEditor.useState"]
+      direction TB
+      formState["title · content · saving"]
+    end
+
+    api2["api/notes.ts"] -->|fetchNotes| ctxState
+    ctxState -->|useNotes| listC["NoteList"]
+    ctxState -->|useNotes| editC["NoteEditor"]
+
+    transState -->|props| listC
+    transState -->|props| editC
+    listC -.onSelect.-> transState
+
+    editC --> formState
+    formState -->|handleSave| mut
+    mut -->|낙관적 setNotes| ctxState
+    mut -->|PATCH/POST/DELETE| api2
+
+    classDef server fill:#fff4e6,stroke:#f0a13a,color:#1a1a1a;
+    classDef trans fill:#eef6ff,stroke:#5b8def,color:#1a1a1a;
+    classDef form fill:#e9f9ef,stroke:#3ab97a,color:#1a1a1a;
+    class ctxState,mut server;
+    class transState trans;
+    class formState form;
+      </pre>
+    </div>
+
+    <footer>생성: 2026-06-08 · 구조가 바뀌면 <code>mermaid-diagram</code> 스킬을 다시 실행해 갱신</footer>
+
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+    </script>
+  </body>
+</html>
