@@ -1,30 +1,27 @@
+import { Note } from '../types/note';
 import { useNotes } from '../context/NotesContext';
 import { NoteItem } from './NoteItem';
 
 interface NoteListProps {
+  /** 태그·검색 필터가 적용된 목록. 자체 필터링은 하지 않는다. */
+  notes: Note[];
   selectedNoteId: string | null;
   onSelect: (id: string) => void;
 }
 
-export function NoteList({ selectedNoteId, onSelect }: NoteListProps) {
-  const { notes, loading, error, deleteNote } = useNotes();
+export function NoteList({ notes, selectedNoteId, onSelect }: NoteListProps) {
+  const { loading, error, deleteNote } = useNotes();
 
   if (loading) {
-    return (
-      <p className="text-sm text-muted-foreground text-center py-8">로딩 중...</p>
-    );
+    return <p className="text-sm text-muted-foreground text-center py-8">로딩 중...</p>;
   }
 
   if (error) {
-    return (
-      <p className="text-sm text-destructive text-center py-8">오류: {error}</p>
-    );
+    return <p className="text-sm text-destructive text-center py-8">오류: {error}</p>;
   }
 
   if (notes.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground text-center py-8">노트가 없습니다</p>
-    );
+    return <p className="text-sm text-muted-foreground text-center py-8">노트가 없습니다</p>;
   }
 
   return (
