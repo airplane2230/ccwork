@@ -44,32 +44,51 @@ api/notes.ts  →  context/NotesContext.tsx  →  components/*
 
 Tailwind CSS v4(`@tailwindcss/vite` 플러그인, config 파일 없음). 색상/폰트/radius 토큰은 **`src/index.css`의 `@theme` 블록**에 정의되어 있고, 컴포넌트는 `bg-card` `text-foreground` `border-border` `text-destructive` 같은 **시맨틱 토큰 클래스만** 사용한다. 새 색을 쓰려면 raw hex/Tailwind 기본 팔레트 대신 `@theme`에 토큰을 추가하고 그 이름을 쓸 것. 폰트는 `index.html`에서 CDN(Pretendard, Boogaloo) 로드.
 
+### 디자인 시스템 — 스킬 호출 필수
+
+**모든 스타일 작업은 `design-system` 스킬을 호출한 뒤 진행한다. 예외 없다.** 코드를 쓰기 전에 Skill 도구로 `design-system`을 먼저 부르고, 그 라우팅에 따라 필요한 문서만 읽는다.
+
+호출 대상 판단은 "요청이 스타일 작업인가"가 아니라 **"결과물이 `className`을 건드리는가"**이다. 아래는 전부 해당한다.
+
+- 컴포넌트(`.tsx`) 신규 작성 또는 수정 — 기능 추가가 주목적이어도 마크업이 생기면 해당
+- `className` / Tailwind 클래스를 한 글자라도 추가·변경
+- `src/index.css`의 `@theme` 토큰을 보거나 고칠 때
+- 색·여백·radius·그림자·폰트 크기 중 하나라도 값을 정해야 할 때
+
+정본은 `docs/design-system/`이며 `tokens/`(값) · `rules/`(규칙) · `patterns/`(코드) 3층이다. 스킬을 부르지 않고 기억이나 추측으로 값을 정하지 말 것 — 문서와 코드가 어긋난 항목이 실제로 존재한다. 현재 코드와 Auralis 사양이 다른 부분은 `docs/design-system/migration.md`에 기록된 **의도된 미전환 상태**이니 임의로 고치지 말 것.
+
 ## 구현 패턴 (발견된 규칙 — 새 코드도 이 규칙을 따를 것)
 
 **컴포넌트**
+
 - `export function Name({ ... }: NameProps)` — 화살표 함수 대신 **named function 선언 + named export**. props는 구조분해.
 - props 타입은 컴포넌트 바로 위에 `interface <Component>Props`로 인라인 정의(별도 types 파일로 빼지 않음).
 - 로딩/에러/빈/미선택 상태는 **early return**으로 먼저 처리하고 본문 JSX를 마지막에 둔다(`NoteList`, `NoteEditor` 참조).
 - 컴포넌트는 자체 데이터 패칭을 하지 않는다 — 서버 상태는 `useNotes()`, 화면 전이 상태는 props로 받는다.
 
 **상태 관리**
+
 - 서버 상태 = Context, 화면 전이 상태(`selectedNoteId`/`isCreating`) = `App.tsx` useState, 폼 입력값 = 해당 컴포넌트 로컬 useState(`NoteEditor`의 `title`/`content`/`saving`)로 **3분할**.
 - 외부 prop과 폼 state 동기화는 `useEffect`로 처리하며, 이 경우에 한해 `// eslint-disable-line react-hooks/exhaustive-deps`를 붙인다(`NoteEditor`).
 - 뮤테이션은 API 성공 후 `setNotes`로 로컬 배열만 갱신(낙관적, refetch 없음).
 
 **API 호출**
+
 - 모든 함수 `export async function` + 반환타입 명시(`Promise<Note>` 등). 컴포넌트는 `import * as api`로 통째 가져온다.
 - 에러는 예외 없이 `if (!res.ok) throw new Error('...')` 한 줄 패턴.
 - 서버에 보낼 타임스탬프(`createdAt`/`updatedAt`)는 API 레이어에서 `new Date().toISOString()`으로 생성.
 
 **뮤테이션 네이밍**
+
 - 뮤테이션은 API 레이어와 Context 메서드 모두 **`create`/`update`/`delete` + `Note`**로 통일(`createNote`/`updateNote`/`deleteNote`). 새 뮤테이션도 이 동사를 따른다.
 
 **에러 처리**
+
 - **`alert()` 사용 금지.** 에러·검증 실패는 `console.error()`로만 처리한다(`NoteEditor`의 저장 실패/제목 미입력).
 - 단, 초기 `fetchNotes` 실패는 Context의 `error` state로 올려 `NoteList`가 화면에 인라인 렌더 — 이건 의도된 예외.
 
 **네이밍**
+
 - 콜백 prop = `on<Event>`(`onSelect`, `onDone`), 그 핸들러 구현 = `handle<Event>`(`handleSelectNote`).
 - 불리언 = `is*`/동사형(`isCreating`, `isSelected`, `loading`, `saving`).
 - 파일명 = 컴포넌트명과 동일한 PascalCase, 그 외(api/context/types)는 소문자.
@@ -84,3 +103,14 @@ Tailwind CSS v4(`@tailwindcss/vite` 플러그인, config 파일 없음). 색상/
 
 - Prettier: 세미콜론 O, 작은따옴표, `trailingComma: all`, `printWidth: 100`.
 - 코드/주석/UI 텍스트는 한국어. 커밋 메시지도 한국어(`docs:`, `init:` 등 conventional prefix 사용).
+
+## Git 훅 (husky + lint-staged + commitlint)
+
+커밋 시 다음 검사가 자동 강제된다. 통과하지 못하면 커밋이 거부된다.
+
+- **pre-commit** (`.husky/pre-commit` → lint-staged): 스테이징된 `*.{ts,tsx}`에 `eslint --fix` + `prettier --write`, `*.{css,json,md}`에 `prettier --write`. 설정은 `package.json`의 `lint-staged` 블록.
+- **commit-msg** (`.husky/commit-msg` → commitlint): 메시지 규칙은 `commitlint.config.js`(`@commitlint/config-conventional` 기반). 강제 규칙:
+  - conventional prefix 필수(`feat`/`fix`/`docs`/`chore`/`refactor` 등) + **제목 필수**.
+  - **본문 필수, 비어있지 않은 줄 최소 2줄**(커스텀 규칙 `body-min-lines`), 제목과 본문 사이 빈 줄 필수.
+- 커밋 형식 예: `제목` + 빈 줄 + 본문 2줄 이상.
+- 린트/메시지 규칙을 바꾸려면 코드 규칙은 `eslint.config.js`, 커밋 메시지 규칙은 `commitlint.config.js`에서 수정.
