@@ -42,12 +42,13 @@
 | 버튼 만들기                        | [patterns/button.md](./patterns/button.md)                                                    |
 | 카드·리스트 아이템 만들기          | [patterns/card.md](./patterns/card.md)                                                        |
 | 인풋·폼 만들기                     | [patterns/input.md](./patterns/input.md)                                                      |
+| 태그 칩 만들기                     | [patterns/chip.md](./patterns/chip.md)                                                        |
 | 레이아웃 구조 짜기                 | [rules/layout.md](./rules/layout.md)                                                          |
 | 오버레이·모달·글래스               | [rules/elevation.md](./rules/elevation.md)                                                    |
 | 대비·포커스·타겟 크기·모션 판단    | [rules/accessibility.md](./rules/accessibility.md)                                            |
 | 현재 코드와 스펙이 다른 것 같을 때 | [migration.md](./migration.md) — **임의로 고치지 말 것**                                      |
 
-`patterns/`에는 아직 button·card·input 3개만 있다. navigation·overlay·status는 현재 코드에 대응물이
+`patterns/`에는 button·card·input·chip 4개가 있다. navigation·overlay·status는 현재 코드에 대응물이
 없어 순수 스펙 상태이며, 실제로 만들 때 `rules/elevation.md`를 근거로 추가한다.
 
 ## 현재 코드 적용 현황

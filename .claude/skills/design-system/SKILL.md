@@ -38,6 +38,7 @@ description: 이 프로젝트의 디자인 시스템(Auralis) 정본으로 안�
 | 버튼 만들기                     | `patterns/button.md`                                    |
 | 카드·리스트 아이템 만들기       | `patterns/card.md`                                      |
 | 인풋·폼 만들기                  | `patterns/input.md`                                     |
+| 태그 칩 만들기                  | `patterns/chip.md`                                      |
 | 레이아웃 구조·그리드 짜기       | `rules/layout.md`                                       |
 | 오버레이·모달·사이드바(글래스)  | `rules/elevation.md`                                    |
 | 대비·포커스·타겟 크기·모션      | `rules/accessibility.md`                                |
@@ -45,7 +46,7 @@ description: 이 프로젝트의 디자인 시스템(Auralis) 정본으로 안�
 
 경로는 전부 `docs/design-system/` 기준이다. 전체 지도가 필요하면 `docs/design-system/README.md`.
 
-`patterns/`에는 button·card·input 3개만 있다. navigation·overlay·status 컴포넌트를 새로 만들
+`patterns/`에는 button·card·input·chip 4개가 있다. navigation·overlay·status 컴포넌트를 새로 만들
 때는 `rules/elevation.md`와 `tokens/` 값을 근거로 만들고, 완성되면 `patterns/`에 파일을 추가한다.
 
 ## 판단이 갈릴 때
