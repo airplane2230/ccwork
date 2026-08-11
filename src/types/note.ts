@@ -2,7 +2,10 @@ export interface Note {
   id: string;
   title: string;
   content: string;
+  tags: string[];
   createdAt: string;
   updatedAt: string;
-  // ❌ tags 필드는 아직 없음 — 강의에서 추가할 것
 }
+
+// 뮤테이션이 주고받는 데이터 부분. id·타임스탬프는 서버/API 레이어가 만든다(ADR-005).
+export type NoteDraft = Omit<Note, 'id' | 'createdAt' | 'updatedAt'>;
