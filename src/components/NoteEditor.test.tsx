@@ -123,4 +123,36 @@ describe('NoteEditor', () => {
     expect(mocks.createNote).not.toHaveBeenCalled();
     expect(mocks.updateNote).not.toHaveBeenCalled();
   });
+
+  it('should 태그 입력창이 비워진다 when 태그를 확정하지 않고 입력만 한 채 다른 노트를 선택할 때', async () => {
+    const user = userEvent.setup();
+    mocks.notes = [
+      { id: '1', title: '노트1', content: '본문1', tags: ['React'] },
+      { id: '2', title: '노트2', content: '본문2', tags: ['Vite'] },
+    ];
+
+    const { rerender } = render(
+      <NoteEditor selectedNoteId="1" isCreating={false} onDone={vi.fn()} />,
+    );
+    // Enter를 누르지 않았으므로 아직 칩이 아니라 입력 중인 문자열이다
+    await user.type(screen.getByPlaceholderText(TAG_INPUT_PLACEHOLDER), 'TypeScript');
+
+    rerender(<NoteEditor selectedNoteId="2" isCreating={false} onDone={vi.fn()} />);
+
+    expect(screen.getByPlaceholderText(TAG_INPUT_PLACEHOLDER)).toHaveValue('');
+  });
+
+  it('should 태그 입력창이 비워진다 when 태그를 확정하지 않고 입력만 한 채 새 노트 작성을 시작할 때', async () => {
+    const user = userEvent.setup();
+    mocks.notes = [{ id: '1', title: '노트1', content: '본문1', tags: ['React'] }];
+
+    const { rerender } = render(
+      <NoteEditor selectedNoteId="1" isCreating={false} onDone={vi.fn()} />,
+    );
+    await user.type(screen.getByPlaceholderText(TAG_INPUT_PLACEHOLDER), 'TypeScript');
+
+    rerender(<NoteEditor selectedNoteId={null} isCreating={true} onDone={vi.fn()} />);
+
+    expect(screen.getByPlaceholderText(TAG_INPUT_PLACEHOLDER)).toHaveValue('');
+  });
 });
