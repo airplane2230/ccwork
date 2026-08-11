@@ -12,6 +12,9 @@ node_modules/
 dist/
 dist-ssr/
 
+# 테스트 커버리지 리포트
+coverage/
+
 # Local env
 .env
 .env.local
