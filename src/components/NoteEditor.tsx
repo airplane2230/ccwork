@@ -40,7 +40,7 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
     setSaving(true);
     try {
       if (isCreating) {
-        await createNote(title, content, tags);
+        await createNote({ title, content, tags });
       } else if (selectedNoteId) {
         await updateNote(selectedNoteId, { title, content, tags });
       }
@@ -94,7 +94,9 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
 
       {/* 태그 입력 */}
       <div className="mt-4">
-        <TagInput tags={tags} onChange={setTags} />
+        {/* key로 노트가 바뀔 때 TagInput을 다시 마운트시킨다. 확정 전 입력 문자열은
+            TagInput 내부 state라 위 useEffect가 비울 수 없기 때문이다. */}
+        <TagInput key={selectedNoteId ?? 'new'} tags={tags} onChange={setTags} />
       </div>
 
       {/* 버튼 영역 */}

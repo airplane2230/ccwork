@@ -1,13 +1,13 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Note } from '../types/note';
+import { Note, NoteDraft } from '../types/note';
 import * as api from '../api/notes';
 
 interface NotesContextType {
   notes: Note[];
   loading: boolean;
   error: string | null;
-  createNote: (title: string, content: string, tags: string[]) => Promise<void>;
-  updateNote: (id: string, updates: Partial<Note>) => Promise<void>;
+  createNote: (draft: NoteDraft) => Promise<void>;
+  updateNote: (id: string, updates: Partial<NoteDraft>) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
 }
 
@@ -26,12 +26,12 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const createNote = async (title: string, content: string, tags: string[]) => {
-    const newNote = await api.createNote({ title, content, tags });
+  const createNote = async (draft: NoteDraft) => {
+    const newNote = await api.createNote(draft);
     setNotes((prev) => [...prev, newNote]);
   };
 
-  const updateNote = async (id: string, updates: Partial<Note>) => {
+  const updateNote = async (id: string, updates: Partial<NoteDraft>) => {
     const updated = await api.updateNote(id, updates);
     setNotes((prev) => prev.map((n) => (n.id === id ? updated : n)));
   };

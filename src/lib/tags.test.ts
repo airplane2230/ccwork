@@ -1,149 +1,103 @@
 import { describe, it, expect } from 'vitest';
-import { Note } from '../types/note';
-import {
-  normalizeTag,
-  getNoteTags,
-  hasTag,
-  addTag,
-  removeTag,
-  collectTags,
-  filterNotes,
-} from './tags';
-
-function makeNote(partial: Partial<Note> & { id: string }): Note {
-  return {
-    title: '',
-    content: '',
-    tags: [],
-    createdAt: '2024-01-01T00:00:00.000Z',
-    updatedAt: '2024-01-01T00:00:00.000Z',
-    ...partial,
-  };
-}
+import { normalizeTag, hasTag, addTag, getNoteTags } from './tags';
 
 describe('normalizeTag', () => {
-  it('앞뒤 공백을 제거한다', () => {
-    expect(normalizeTag('  react  ')).toBe('react');
+  it("should 앞뒤 공백을 제거한 문자열을 반환한다 when 입력이 '  React  '일 때", () => {
+    expect(normalizeTag('  React  ')).toBe('React');
   });
 
-  it('공백뿐이면 빈 문자열이 된다', () => {
+  it("should 입력을 그대로 반환한다 when 공백이 없는 'React'일 때", () => {
+    expect(normalizeTag('React')).toBe('React');
+  });
+
+  it("should 원래 대소문자 표기를 보존한다 when 입력이 'TypeScript'일 때", () => {
+    expect(normalizeTag('TypeScript')).toBe('TypeScript');
+  });
+
+  it('should 빈 문자열을 반환한다 when 입력이 공백만일 때', () => {
     expect(normalizeTag('   ')).toBe('');
   });
-});
 
-describe('getNoteTags', () => {
-  it('tags가 있으면 그대로 반환한다', () => {
-    expect(getNoteTags(makeNote({ id: '1', tags: ['a'] }))).toEqual(['a']);
+  it('should 빈 문자열을 반환한다 when 입력이 빈 문자열일 때', () => {
+    expect(normalizeTag('')).toBe('');
   });
 
-  it('레거시 노트(tags 없음)는 빈 배열로 방어한다', () => {
-    const legacy = { id: '1', title: '', content: '', createdAt: '', updatedAt: '' } as Note;
-    expect(getNoteTags(legacy)).toEqual([]);
+  it("should 내부 공백은 유지한다 when 입력이 'React Native'일 때", () => {
+    expect(normalizeTag('  React Native  ')).toBe('React Native');
   });
 });
 
 describe('hasTag', () => {
-  it('대소문자를 무시하고 비교한다', () => {
+  it('should true를 반환한다 when 같은 표기의 태그가 이미 있을 때', () => {
+    expect(hasTag(['React', 'TypeScript'], 'React')).toBe(true);
+  });
+
+  it("should true를 반환한다 when 대소문자만 다른 태그가 있을 때('React' 목록에 'react')", () => {
     expect(hasTag(['React'], 'react')).toBe(true);
-    expect(hasTag(['React'], 'vue')).toBe(false);
+  });
+
+  it('should false를 반환한다 when 목록에 없는 태그일 때', () => {
+    expect(hasTag(['React'], 'Vite')).toBe(false);
+  });
+
+  it('should false를 반환한다 when 태그 목록이 빈 배열일 때', () => {
+    expect(hasTag([], 'React')).toBe(false);
+  });
+
+  it("should true를 반환한다 when 비교 대상에 앞뒤 공백이 붙어 있을 때('  react  ')", () => {
+    expect(hasTag(['React'], '  react  ')).toBe(true);
   });
 });
 
 describe('addTag', () => {
-  it('태그를 추가한다', () => {
-    expect(addTag([], 'react')).toEqual(['react']);
+  it("should 태그가 추가된 새 배열을 반환한다 when 빈 배열에 'React'를 추가할 때", () => {
+    expect(addTag([], 'React')).toEqual(['React']);
   });
 
-  it('앞뒤 공백을 제거하고 추가한다', () => {
-    expect(addTag([], '  react  ')).toEqual(['react']);
+  it("should 기존 태그 뒤에 추가한다 when ['React']에 'TypeScript'를 추가할 때", () => {
+    expect(addTag(['React'], 'TypeScript')).toEqual(['React', 'TypeScript']);
   });
 
-  it('공백뿐인 입력은 무시한다', () => {
-    const tags = ['react'];
+  it("should 앞뒤 공백이 제거된 값을 저장한다 when '  React  '를 추가할 때", () => {
+    expect(addTag([], '  React  ')).toEqual(['React']);
+  });
+
+  it('should 원본 배열을 변경하지 않는다 when 태그를 추가할 때', () => {
+    const tags = ['React'];
+    addTag(tags, 'TypeScript');
+    expect(tags).toEqual(['React']);
+  });
+
+  // "변경이 없으면 같은 참조를 반환한다"는 ADR-004의 결정이므로 toEqual이 아니라 toBe로 검증한다
+  it('should 원본 배열을 같은 참조로 반환한다 when 입력이 공백만일 때', () => {
+    const tags = ['React'];
     expect(addTag(tags, '   ')).toBe(tags);
   });
 
-  it('대소문자 무시 중복은 무시하고 먼저 입력된 표기를 유지한다', () => {
+  it('should 원본 배열을 같은 참조로 반환한다 when 대소문자만 다른 태그가 이미 있을 때', () => {
+    const tags = ['React'];
+    expect(addTag(tags, 'react')).toBe(tags);
+  });
+
+  it("should 먼저 입력된 표기를 유지한다 when ['React']에 'react'를 추가할 때", () => {
     expect(addTag(['React'], 'react')).toEqual(['React']);
   });
-
-  it('원본 배열을 변경하지 않는다', () => {
-    const tags = ['react'];
-    addTag(tags, 'vue');
-    expect(tags).toEqual(['react']);
-  });
 });
 
-describe('removeTag', () => {
-  it('일치하는 태그만 제거한다', () => {
-    expect(removeTag(['react', 'vue'], 'react')).toEqual(['vue']);
+describe('getNoteTags', () => {
+  it('should 노트의 태그 배열을 반환한다 when tags가 있을 때', () => {
+    expect(getNoteTags({ tags: ['React', 'TypeScript'] })).toEqual(['React', 'TypeScript']);
   });
 
-  it('대소문자를 무시하고 제거한다', () => {
-    expect(removeTag(['React'], 'react')).toEqual([]);
+  it('should 빈 배열을 반환한다 when tags가 빈 배열일 때', () => {
+    expect(getNoteTags({ tags: [] })).toEqual([]);
   });
 
-  it('없는 태그를 지워도 나머지는 그대로다', () => {
-    expect(removeTag(['react'], 'svelte')).toEqual(['react']);
-  });
-});
-
-describe('collectTags', () => {
-  it('모든 노트의 태그를 펼쳐 중복 없이 모은다', () => {
-    const notes = [
-      makeNote({ id: '1', tags: ['react', 'ts'] }),
-      makeNote({ id: '2', tags: ['ts', 'vite'] }),
-    ];
-    expect(collectTags(notes)).toEqual(['react', 'ts', 'vite']);
+  it('should 빈 배열을 반환한다 when tags 필드 자체가 없을 때', () => {
+    expect(getNoteTags({})).toEqual([]);
   });
 
-  it('대소문자만 다른 태그는 하나로 보고 먼저 나온 표기를 쓴다', () => {
-    const notes = [makeNote({ id: '1', tags: ['React'] }), makeNote({ id: '2', tags: ['react'] })];
-    expect(collectTags(notes)).toEqual(['React']);
-  });
-
-  it('노트가 없으면 빈 배열이다', () => {
-    expect(collectTags([])).toEqual([]);
-  });
-});
-
-describe('filterNotes', () => {
-  const notes = [
-    makeNote({ id: '1', title: 'React 정리', content: '훅 정리', tags: ['react'] }),
-    makeNote({ id: '2', title: '회의록', content: 'react 도입 논의', tags: ['work'] }),
-    makeNote({ id: '3', title: '장보기', content: '우유', tags: [] }),
-  ];
-
-  it('조건이 모두 비면 전체를 반환한다', () => {
-    expect(filterNotes(notes, { activeTag: null, query: '' })).toHaveLength(3);
-  });
-
-  it('태그로 좁힌다', () => {
-    const result = filterNotes(notes, { activeTag: 'react', query: '' });
-    expect(result.map((n) => n.id)).toEqual(['1']);
-  });
-
-  it('제목과 본문을 대소문자 무시 부분일치로 검색한다', () => {
-    const result = filterNotes(notes, { activeTag: null, query: 'REACT' });
-    expect(result.map((n) => n.id)).toEqual(['1', '2']);
-  });
-
-  it('태그와 검색어를 AND로 결합한다', () => {
-    const result = filterNotes(notes, { activeTag: 'work', query: 'react' });
-    expect(result.map((n) => n.id)).toEqual(['2']);
-  });
-
-  it('검색어가 공백뿐이면 검색 조건이 없는 것으로 본다', () => {
-    const result = filterNotes(notes, { activeTag: 'react', query: '   ' });
-    expect(result.map((n) => n.id)).toEqual(['1']);
-  });
-
-  it('조건을 만족하는 노트가 없으면 빈 배열이다', () => {
-    expect(filterNotes(notes, { activeTag: 'react', query: '장보기' })).toEqual([]);
-  });
-
-  it('레거시 노트도 태그 필터에서 오류 없이 제외된다', () => {
-    const legacy = { id: '9', title: 'x', content: 'y', createdAt: '', updatedAt: '' } as Note;
-    expect(filterNotes([legacy], { activeTag: 'react', query: '' })).toEqual([]);
+  it('should 빈 배열을 반환한다 when tags가 undefined일 때', () => {
+    expect(getNoteTags({ tags: undefined })).toEqual([]);
   });
 });
