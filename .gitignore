@@ -11,6 +11,7 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+*.tsbuildinfo
 
 # 테스트 커버리지 리포트
 coverage/
