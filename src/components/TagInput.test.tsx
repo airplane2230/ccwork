@@ -99,4 +99,45 @@ describe('TagInput', () => {
 
     expect(handleChange).toHaveBeenCalledWith(['리액트']);
   });
+
+  it("should 칩마다 삭제 버튼이 하나씩 있다 when tags=['React','TypeScript','Vite']로 렌더할 때", () => {
+    render(<TagInput tags={['React', 'TypeScript', 'Vite']} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'React 태그 삭제' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'TypeScript 태그 삭제' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vite 태그 삭제' })).toBeInTheDocument();
+  });
+
+  it("should ['React','Vite']로 onChange가 호출된다 when 가운데 'TypeScript' 칩의 삭제 버튼을 누를 때", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    render(<TagInput tags={['React', 'TypeScript', 'Vite']} onChange={handleChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'TypeScript 태그 삭제' }));
+
+    expect(handleChange).toHaveBeenCalledWith(['React', 'Vite']);
+  });
+
+  it('should 빈 배열로 onChange가 호출된다 when 마지막 남은 칩을 삭제할 때', async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    render(<TagInput tags={['React']} onChange={handleChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'React 태그 삭제' }));
+
+    expect(handleChange).toHaveBeenCalledWith([]);
+  });
+
+  it("should ['React']로 onChange가 호출된다 when 'React'를 삭제한 뒤 다시 'React'를 입력하고 Enter를 누를 때", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    // 제어 컴포넌트라 삭제 결과는 부모가 다시 내려줘야 반영된다 — rerender로 그 왕복을 재현한다
+    const { rerender } = render(<TagInput tags={['React']} onChange={handleChange} />);
+
+    await user.click(screen.getByRole('button', { name: 'React 태그 삭제' }));
+    rerender(<TagInput tags={[]} onChange={handleChange} />);
+    await user.type(screen.getByRole('textbox'), 'React{Enter}');
+
+    expect(handleChange).toHaveBeenLastCalledWith(['React']);
+  });
 });

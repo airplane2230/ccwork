@@ -155,4 +155,41 @@ describe('NoteEditor', () => {
 
     expect(screen.getByPlaceholderText(TAG_INPUT_PLACEHOLDER)).toHaveValue('');
   });
+
+  it('should 삭제한 태그가 빠진 tags로 updateNote가 호출된다 when 칩을 지우고 저장 버튼을 누를 때', async () => {
+    const user = userEvent.setup();
+    mocks.notes = [
+      { id: '1', title: '리액트 정리', content: '본문', tags: ['React', 'TypeScript'] },
+    ];
+
+    render(<NoteEditor selectedNoteId="1" isCreating={false} onDone={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'TypeScript 태그 삭제' }));
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(mocks.updateNote).toHaveBeenCalledWith('1', {
+      title: '리액트 정리',
+      content: '본문',
+      tags: ['React'],
+    });
+  });
+
+  it('should 삭제했던 태그가 다시 칩으로 보인다 when 저장하지 않고 다른 노트로 갔다가 돌아올 때', async () => {
+    const user = userEvent.setup();
+    mocks.notes = [
+      { id: '1', title: '노트1', content: '본문1', tags: ['React', 'TypeScript'] },
+      { id: '2', title: '노트2', content: '본문2', tags: ['Vite'] },
+    ];
+
+    const { rerender } = render(
+      <NoteEditor selectedNoteId="1" isCreating={false} onDone={vi.fn()} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'TypeScript 태그 삭제' }));
+
+    rerender(<NoteEditor selectedNoteId="2" isCreating={false} onDone={vi.fn()} />);
+    rerender(<NoteEditor selectedNoteId="1" isCreating={false} onDone={vi.fn()} />);
+
+    expect(screen.getByText('TypeScript')).toBeInTheDocument();
+    expect(mocks.updateNote).not.toHaveBeenCalled();
+  });
 });

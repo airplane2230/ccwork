@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeTag, hasTag, addTag, getNoteTags } from './tags';
+import { normalizeTag, hasTag, addTag, removeTag, getNoteTags } from './tags';
 
 describe('normalizeTag', () => {
   it("should 앞뒤 공백을 제거한 문자열을 반환한다 when 입력이 '  React  '일 때", () => {
@@ -81,6 +81,64 @@ describe('addTag', () => {
 
   it("should 먼저 입력된 표기를 유지한다 when ['React']에 'react'를 추가할 때", () => {
     expect(addTag(['React'], 'react')).toEqual(['React']);
+  });
+});
+
+describe('removeTag', () => {
+  it("should 해당 태그만 빠진 ['React','Vite']를 반환한다 when ['React','TypeScript','Vite']에서 'TypeScript'를 제거할 때", () => {
+    expect(removeTag(['React', 'TypeScript', 'Vite'], 'TypeScript')).toEqual(['React', 'Vite']);
+  });
+
+  it('should 원본 배열이 변경되지 않는다 when 태그를 제거할 때', () => {
+    const tags = ['React', 'TypeScript'];
+    removeTag(tags, 'TypeScript');
+    expect(tags).toEqual(['React', 'TypeScript']);
+  });
+
+  it('should 제거 전과 다른 새 배열 참조를 반환한다 when 실제로 태그가 제거될 때', () => {
+    const tags = ['React', 'TypeScript'];
+    expect(removeTag(tags, 'TypeScript')).not.toBe(tags);
+  });
+
+  it('should 첫 번째 태그가 빠지고 나머지 순서가 유지된다 when 목록 맨 앞 태그를 제거할 때', () => {
+    expect(removeTag(['React', 'TypeScript', 'Vite'], 'React')).toEqual(['TypeScript', 'Vite']);
+  });
+
+  it('should 마지막 태그가 빠지고 나머지 순서가 유지된다 when 목록 맨 끝 태그를 제거할 때', () => {
+    expect(removeTag(['React', 'TypeScript', 'Vite'], 'Vite')).toEqual(['React', 'TypeScript']);
+  });
+
+  it('should 빈 배열을 반환한다 when 태그가 하나뿐인 배열에서 그 태그를 제거할 때', () => {
+    expect(removeTag(['React'], 'React')).toEqual([]);
+  });
+
+  it("should 대소문자가 달라도 제거된다 when ['React']에서 'react'를 제거할 때", () => {
+    expect(removeTag(['React'], 'react')).toEqual([]);
+  });
+
+  it("should 앞뒤 공백을 무시하고 제거된다 when ['React']에서 '  React  '를 제거할 때", () => {
+    expect(removeTag(['React'], '  React  ')).toEqual([]);
+  });
+
+  it("should 대소문자만 다른 중복이 모두 빠진 ['Vite']를 반환한다 when ['React','react','Vite']에서 'REACT'를 제거할 때", () => {
+    expect(removeTag(['React', 'react', 'Vite'], 'REACT')).toEqual(['Vite']);
+  });
+
+  // "변경이 없으면 같은 참조를 반환한다"는 확정된 계약이므로 toEqual이 아니라 toBe로 검증한다
+  it('should 같은 배열 참조를 그대로 반환한다 when 목록에 없는 태그를 제거할 때', () => {
+    const tags = ['React', 'TypeScript'];
+    expect(removeTag(tags, 'Vite')).toBe(tags);
+  });
+
+  it('should 같은 배열 참조를 그대로 반환한다 when 빈 문자열이나 공백만 넘길 때', () => {
+    const tags = ['React'];
+    expect(removeTag(tags, '')).toBe(tags);
+    expect(removeTag(tags, '   ')).toBe(tags);
+  });
+
+  it('should 같은 배열 참조를 그대로 반환한다 when 빈 배열에서 제거를 시도할 때', () => {
+    const tags: string[] = [];
+    expect(removeTag(tags, 'React')).toBe(tags);
   });
 });
 
