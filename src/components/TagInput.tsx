@@ -1,5 +1,5 @@
 import { useState, KeyboardEvent } from 'react';
-import { addTag } from '../lib/tags';
+import { addTag, removeTag } from '../lib/tags';
 import { TagChip } from './TagChip';
 
 interface TagInputProps {
@@ -25,7 +25,7 @@ export function TagInput({ tags, onChange }: TagInputProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {tags.map((tag) => (
-        <TagChip key={tag} label={tag} />
+        <TagChip key={tag} label={tag} onRemove={() => onChange(removeTag(tags, tag))} />
       ))}
       <input
         type="text"
