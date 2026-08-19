@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: 검증
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node.js 설치
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 린트
+        run: npx eslint .
+
+      - name: 타입 체크
+        run: npx tsc --noEmit
+
+      - name: 의존성 취약점 점검
+        run: npm audit --audit-level=moderate
+
+      - name: 단위 테스트
+        run: npm test
