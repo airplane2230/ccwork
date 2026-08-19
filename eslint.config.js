@@ -22,4 +22,14 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    // e2e는 Node에서 도는 Playwright 코드라 React가 전혀 없다.
+    // fixture의 `use(...)` 인자를 react-hooks가 훅 호출로 오인하므로 규칙을 끈다.
+    files: ['e2e/**/*.ts'],
+    languageOptions: { globals: globals.node },
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 );
